@@ -21,7 +21,7 @@ jobs:
       - run: python -m pytest -q
       # Checkov va en su propio entorno: sus dependencias chocan con las de pytest.
       - run: python -m venv /tmp/ck && /tmp/ck/bin/pip install -q checkov==3.4.17
-      - run: /tmp/ck/bin/checkov -d . --framework github_actions secrets --skip-download --quiet --skip-path .claude
+      - run: /tmp/ck/bin/checkov -d . --framework github_actions secrets --skip-download --quiet --skip-path .claude --skip-path node_modules --skip-path .yarn
       - name: Políticas de las solicitudes
         run: |
           base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"

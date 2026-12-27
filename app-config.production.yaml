@@ -1,0 +1,24 @@
+app:
+  baseUrl: ${PORTAL_URL}
+
+backend:
+  baseUrl: ${PORTAL_URL}
+  cors:
+    origin: ${PORTAL_URL}
+
+auth:
+  environment: production
+  providers:
+    github:
+      production:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
+
+# El catálogo se lee del repositorio: cada solicitud fusionada aparece sola.
+catalog:
+  locations:
+    - type: url
+      target: https://github.com/dlaverdep15-hub/golden-path-app/blob/main/catalog-info.yaml
