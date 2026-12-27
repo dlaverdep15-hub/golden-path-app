@@ -25,3 +25,9 @@ test_sin_cuota if {
 test_mcp_sin_modelo if {
 	count(deny) == 0 with input as object.remove(object.union(base, {"tipo": "mcp"}), ["modelo", "cuota_tokens"])
 }
+
+test_skill_sin_credencial if {
+	extra := {"tipo": "skill", "descripcion": "Revisa IaC"}
+	s := object.union(object.filter(base, {"nombre", "dueno", "equipo", "riesgo", "datos_personales"}), extra)
+	count(deny) == 0 with input as s
+}

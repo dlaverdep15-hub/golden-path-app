@@ -8,3 +8,4 @@ spec:
     - ./templates/solicitud-modelo/template.yaml
     - ./templates/solicitud-mcp/template.yaml
     - ./templates/solicitud-agente/template.yaml
+    - ./templates/solicitud-skill/template.yaml

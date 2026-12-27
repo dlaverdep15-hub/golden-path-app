@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: proponer-cambio-openspec
+  annotations:
+    gp/riesgo: "bajo"
+    gp/fuente: skills/proponer-cambio-openspec/SKILL.md
+spec:
+  type: skill
+  owner: plataforma

@@ -6,11 +6,13 @@ modelos := {"gemini-3.8-flash", "gemini-3.5-flash-lite"}
 
 riesgos := {"bajo", "medio", "alto"}
 
-tipos := {"modelo", "mcp", "agente"}
+tipos := {"modelo", "mcp", "agente", "skill"}
+
+con_modelo := {"modelo", "agente"}
 
 deny contains msg if {
 	not tipos[object.get(input, "tipo", "")]
-	msg := "tipo debe ser modelo, mcp o agente"
+	msg := "tipo debe ser modelo, mcp, agente o skill"
 }
 
 deny contains "nombre: minúsculas, números y guiones (3 a 40)" if {
@@ -38,17 +40,23 @@ deny contains "datos_personales debe ser true o false" if {
 	not is_boolean(object.get(input, "datos_personales", null))
 }
 
+deny contains "la skill necesita descripción" if {
+	input.tipo == "skill"
+	object.get(input, "descripcion", "") == ""
+}
+
 deny contains "client_id de Auth0 inválido" if {
+	input.tipo != "skill"
 	not regex.match(`^[A-Za-z0-9]{16,64}$`, object.get(input, "client_id", ""))
 }
 
 deny contains "modelo no aprobado" if {
-	input.tipo != "mcp"
+	con_modelo[input.tipo]
 	not modelos[object.get(input, "modelo", "")]
 }
 
 deny contains "cuota_tokens debe estar entre 100 y 1000000" if {
-	input.tipo != "mcp"
+	con_modelo[input.tipo]
 	not cuota_valida
 }
 

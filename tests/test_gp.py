@@ -2,6 +2,7 @@ import pathlib
 import sys
 
 import pytest
+import yaml
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(RAIZ / "scripts"), str(RAIZ / "agents" / "revisor_iac")]
@@ -59,3 +60,11 @@ def test_agente_solo_comenta():
 
 def test_tablero():
     assert "| asesor | ana@ejemplo.test | medio |" in metricas.tablero([S])
+
+
+def test_cada_skill_esta_en_el_catalogo():
+    for carpeta in (RAIZ / "skills").iterdir():
+        meta = yaml.safe_load((carpeta / "SKILL.md").read_text().split("---")[1])
+        assert meta["name"] == carpeta.name and meta["description"]
+        entidad = yaml.safe_load((RAIZ / "catalog" / f"skill-{carpeta.name}.yaml").read_text())
+        assert entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]

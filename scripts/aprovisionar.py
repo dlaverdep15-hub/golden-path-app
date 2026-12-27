@@ -106,7 +106,7 @@ def aplicar(api, lista, entorno="demo"):
 
 if __name__ == "__main__":
     api = Apigee(os.environ["PROJECT_ID"], os.environ["APIGEE_TOKEN"])
-    lista = solicitudes()
+    lista = [s for s in solicitudes() if s["tipo"] != "skill"]  # las skills no crean credenciales
     if not lista:
         sys.exit(0)
     aplicar(api, lista, os.environ.get("APIGEE_ENV", "demo"))
