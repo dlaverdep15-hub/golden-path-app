@@ -19,3 +19,9 @@ Los equipos necesitan pedir un modelo, un servidor MCP o un agente sin tickets y
 
 - Inyección de instrucciones en el contenido revisado: el agente no tiene permisos de escritura sobre el código.
 - Alcance grande: el nivel 1 debe funcionar antes de empezar el 2.
+
+## Formato e identidad
+
+- Cada solicitud es un archivo `solicitudes/<nombre>.yaml` (tipo `modelo`, `mcp` o `agente`) y una entidad en `catalog/`.
+- El consumidor se identifica con el `client_id` de su aplicación máquina a máquina en Auth0, que se registra como llave de la aplicación en Apigee. No se guarda ningún secreto del consumidor.
+- La aprobación de riesgo alto se comprueba sobre las revisiones del PR antes de aprovisionar.
