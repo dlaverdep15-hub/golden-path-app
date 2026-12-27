@@ -1,0 +1,85 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: solicitud-agente
+  title: Agente revisor de IaC
+  description: Comenta riesgos en pull requests de Terraform
+spec:
+  owner: plataforma
+  type: servicio
+  parameters:
+    - title: Quién lo pide
+      required: [nombre, dueno, equipo, client_id]
+      properties:
+        nombre:
+          type: string
+          title: Nombre del recurso
+          pattern: "^[a-z][a-z0-9-]{2,39}$"
+        dueno:
+          type: string
+          title: Correo del responsable
+          format: email
+        equipo:
+          type: string
+          title: Equipo
+        client_id:
+          type: string
+          title: Client ID de Auth0 (no el secreto)
+          pattern: "^[A-Za-z0-9]{16,64}$"
+    - title: Riesgo y modelo
+      required: [riesgo, modelo, cuota_tokens, intervalo_minutos]
+      properties:
+        riesgo:
+          type: string
+          title: Nivel de riesgo
+          enum: [bajo, medio, alto]
+          default: medio
+        datos_personales:
+          type: boolean
+          title: Usa datos personales (obliga riesgo alto)
+          default: false
+        modelo:
+          type: string
+          title: Modelo
+          enum: [gemini-3.8-flash, gemini-3.5-flash-lite]
+          default: gemini-3.8-flash
+        cuota_tokens:
+          type: integer
+          title: Cuota de tokens
+          default: 10000
+          minimum: 100
+          maximum: 1000000
+        intervalo_minutos:
+          type: integer
+          title: Ventana en minutos
+          default: 60
+          minimum: 1
+          maximum: 1440
+  steps:
+    - id: archivos
+      name: Generar la solicitud
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          nombre: ${{ parameters.nombre }}
+          dueno: ${{ parameters.dueno }}
+          equipo: ${{ parameters.equipo }}
+          client_id: ${{ parameters.client_id }}
+          riesgo: ${{ parameters.riesgo }}
+          datos_personales: ${{ parameters.datos_personales }}
+          modelo: ${{ parameters.modelo }}
+          cuota_tokens: ${{ parameters.cuota_tokens }}
+          intervalo_minutos: ${{ parameters.intervalo_minutos }}
+    - id: pr
+      name: Abrir pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=dlaverdep15-hub&repo=golden-path-app
+        branchName: solicitud/${{ parameters.nombre }}
+        title: "Solicitud agente: ${{ parameters.nombre }}"
+        description: "Dueño ${{ parameters.dueno }}, riesgo ${{ parameters.riesgo }}."
+  output:
+    links:
+      - title: Ver el pull request
+        url: ${{ steps.pr.output.remoteUrl }}

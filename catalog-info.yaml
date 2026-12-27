@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: golden-path
+spec:
+  targets:
+    - ./catalog/*.yaml
+    - ./templates/solicitud-modelo/template.yaml
+    - ./templates/solicitud-mcp/template.yaml
+    - ./templates/solicitud-agente/template.yaml

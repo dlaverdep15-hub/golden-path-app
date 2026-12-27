@@ -1,0 +1,30 @@
+name: revisor-iac
+on:
+  pull_request:
+    paths: ["**.tf", "**.tfvars"]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write # solo para comentar
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dlaverdep15-hub/golden-path-app
+          ref: main
+      - run: python agents/revisor_iac/revisar.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GATEWAY_URL: ${{ vars.GATEWAY_URL }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
+          AUTH0_AUDIENCE: ${{ vars.AUTH0_AUDIENCE }}
+          AUTH0_CLIENT_ID: ${{ secrets.AUTH0_CLIENT_ID }}
+          AUTH0_CLIENT_SECRET: ${{ secrets.AUTH0_CLIENT_SECRET }}

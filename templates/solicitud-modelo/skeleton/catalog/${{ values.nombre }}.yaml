@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ${{ values.nombre }}
+  annotations:
+    gp/riesgo: ${{ values.riesgo | dump }}
+    gp/responsable: ${{ values.dueno | dump }}
+spec:
+  type: modelo
+  owner: ${{ values.equipo | dump }}

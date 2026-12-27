@@ -1,0 +1,7 @@
+tipo: mcp
+nombre: ${{ values.nombre }}
+dueno: ${{ values.dueno | dump }}
+equipo: ${{ values.equipo | dump }}
+client_id: ${{ values.client_id | dump }}
+riesgo: ${{ values.riesgo }}
+datos_personales: ${{ values.datos_personales }}

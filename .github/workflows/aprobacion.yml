@@ -1,0 +1,25 @@
+name: aprobacion
+on:
+  pull_request:
+  pull_request_review:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  riesgo:
+    runs-on: ubuntu-24.04
+    steps:
+      # El verificador sale de la rama base: un PR no puede cambiar su propia regla.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - run: |
+          if [[ -f scripts/aprobacion.py ]]; then
+            pip install -r requirements.txt
+            python scripts/aprobacion.py "$PR"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}

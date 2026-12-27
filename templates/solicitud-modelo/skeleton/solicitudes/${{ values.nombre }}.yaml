@@ -1,0 +1,10 @@
+tipo: modelo
+nombre: ${{ values.nombre }}
+dueno: ${{ values.dueno | dump }}
+equipo: ${{ values.equipo | dump }}
+client_id: ${{ values.client_id | dump }}
+riesgo: ${{ values.riesgo }}
+datos_personales: ${{ values.datos_personales }}
+modelo: ${{ values.modelo }}
+cuota_tokens: ${{ values.cuota_tokens }}
+intervalo_minutos: ${{ values.intervalo_minutos }}
