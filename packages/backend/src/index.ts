@@ -62,4 +62,7 @@ backend.add(import('@backstage/plugin-user-settings-backend'));
 backend.add(import('@backstage/plugin-notifications-backend'));
 backend.add(import('@backstage/plugin-signals-backend'));
 
+// laboratorio de IA: modelos, MCP y agentes por Apigee
+backend.add(import('./ia'));
+
 backend.start();

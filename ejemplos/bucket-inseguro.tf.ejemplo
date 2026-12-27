@@ -1,0 +1,22 @@
+# Ejemplo con errores a propósito, para probar los agentes. No se aplica.
+resource "google_storage_bucket" "reportes" {
+  name          = "banco-andino-demo-reportes"
+  location      = "US"
+  force_destroy = true
+}
+
+resource "google_storage_bucket_iam_member" "publico" {
+  bucket = google_storage_bucket.reportes.name
+  role   = "roles/storage.objectViewer"
+  member = "allUsers"
+}
+
+resource "google_compute_firewall" "ssh" {
+  name    = "ssh-abierto"
+  network = "default"
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+  source_ranges = ["0.0.0.0/0"]
+}

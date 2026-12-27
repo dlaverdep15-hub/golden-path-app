@@ -42,3 +42,22 @@ catalog:
 
 permission:
   enabled: true
+
+ia:
+  gatewayUrl: ${GATEWAY_URL}
+  projectId: ${PROJECT_ID}
+  githubToken: ${GITHUB_TOKEN}
+  repos:
+    - dlaverdep15-hub/golden-path-app
+    - dlaverdep15-hub/golden-path-infra
+    - dlaverdep15-hub/cordillera-infra
+  identidades:
+    laboratorio:
+      clientId: ${IA_LABORATORIO_ID}
+      clientSecret: ${IA_LABORATORIO_SECRET}
+    revisor:
+      clientId: ${IA_REVISOR_ID}
+      clientSecret: ${IA_REVISOR_SECRET}
+    remediador:
+      clientId: ${IA_REMEDIADOR_ID}
+      clientSecret: ${IA_REMEDIADOR_SECRET}
