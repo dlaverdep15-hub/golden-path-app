@@ -68,3 +68,9 @@ def test_cada_skill_esta_en_el_catalogo():
         assert meta["name"] == carpeta.name and meta["description"]
         entidad = yaml.safe_load((RAIZ / "catalog" / f"skill-{carpeta.name}.yaml").read_text())
         assert entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]
+
+
+def test_dos_agentes_no_comparten_identidad():
+    agente = {**S, "tipo": "agente"}
+    with pytest.raises(ValueError):
+        aprovisionar.por_consumidor([agente, {**agente, "nombre": "otro"}])

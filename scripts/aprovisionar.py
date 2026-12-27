@@ -57,6 +57,10 @@ def por_consumidor(lista):
         grupo = grupos.setdefault(s["client_id"], {"dueno": s["dueno"], "app": s["nombre"], "productos": []})
         if grupo["dueno"] != s["dueno"]:
             raise ValueError(f"El client_id de {s['nombre']} ya pertenece a otro dueño")
+        if s["tipo"] == "agente":
+            if grupo.get("agente"):
+                raise ValueError(f"{s['nombre']} y {grupo['agente']} comparten client_id: cada agente necesita el suyo")
+            grupo["agente"] = s["nombre"]
         grupo["productos"].append(f"gp-{s['nombre']}")
     return grupos
 
