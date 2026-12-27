@@ -17,6 +17,7 @@ Fuera de alcance: Entrenamiento de modelos, agentes con permisos de escritura y 
 - `mcp-github`: consulta de repositorios por MCP.
 - `agente-revisor-iac`: agente que valida cambios de infraestructura.
 - `catalogo-metricas`: inventario y adopción.
+- `portal-autoservicio`: portal Backstage con acceso identificado.
 
 ### Modified Capabilities
 
