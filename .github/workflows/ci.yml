@@ -17,9 +17,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt pytest==9.2.0 checkov==3.4.17
+      - run: pip install -r requirements.txt pytest==9.2.0
       - run: python -m pytest -q
-      - run: checkov -d . --framework github_actions secrets --skip-download --quiet --skip-path .claude
+      # Checkov va en su propio entorno: sus dependencias chocan con las de pytest.
+      - run: python -m venv /tmp/ck && /tmp/ck/bin/pip install -q checkov==3.4.17
+      - run: /tmp/ck/bin/checkov -d . --framework github_actions secrets --skip-download --quiet --skip-path .claude
       - name: Políticas de las solicitudes
         run: |
           base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"
