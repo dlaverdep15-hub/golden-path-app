@@ -12,18 +12,35 @@ import aprovisionar  # noqa: E402
 import metricas  # noqa: E402
 import revisar  # noqa: E402
 
-S = {"tipo": "modelo", "nombre": "asesor", "dueno": "ana@ejemplo.test", "equipo": "ventas", "riesgo": "medio",
-     "datos_personales": False, "client_id": "a" * 20, "modelo": "gemini-3.8-flash", "cuota_tokens": 5000,
-     "intervalo_minutos": 60}
+S = {
+    "tipo": "modelo",
+    "nombre": "asesor",
+    "dueno": "ana@ejemplo.test",
+    "equipo": "ventas",
+    "riesgo": "medio",
+    "datos_personales": False,
+    "client_id": "a" * 20,
+    "modelo": "gemini-3.8-flash",
+    "cuota_tokens": 5000,
+    "intervalo_minutos": 60,
+}
 
 
 def rev(login, estado="APPROVED", commit="c1", tipo="User"):
-    return {"user": {"login": login, "type": tipo}, "state": estado, "commit_id": commit}
+    return {
+        "user": {"login": login, "type": tipo},
+        "state": estado,
+        "commit_id": commit,
+    }
 
 
 def test_producto_lleva_cuota():
     cfg = aprovisionar.producto(S)["llmOperationGroup"]["operationConfigs"][0]
-    assert cfg["llmTokenQuota"] == {"limit": "5000", "interval": "60", "timeUnit": "minute"}
+    assert cfg["llmTokenQuota"] == {
+        "limit": "5000",
+        "interval": "60",
+        "timeUnit": "minute",
+    }
 
 
 def test_mcp_no_da_acceso_al_modelo():
@@ -33,23 +50,30 @@ def test_mcp_no_da_acceso_al_modelo():
 
 def test_un_client_id_no_cambia_de_dueno():
     with pytest.raises(ValueError):
-        aprovisionar.por_consumidor([S, {**S, "nombre": "otro", "dueno": "b@ejemplo.test"}])
+        aprovisionar.por_consumidor(
+            [S, {**S, "nombre": "otro", "dueno": "b@ejemplo.test"}]
+        )
 
 
-@pytest.mark.parametrize("revisiones,esperado", [
-    ([rev("beto")], True),
-    ([rev("ana")], False),
-    ([rev("beto", commit="viejo")], False),
-    ([rev("bot", tipo="Bot")], False),
-    ([rev("beto"), rev("beto", "CHANGES_REQUESTED")], False),
-    ([], False),
-])
+@pytest.mark.parametrize(
+    "revisiones,esperado",
+    [
+        ([rev("beto")], True),
+        ([rev("ana")], False),
+        ([rev("beto", commit="viejo")], False),
+        ([rev("bot", tipo="Bot")], False),
+        ([rev("beto"), rev("beto", "CHANGES_REQUESTED")], False),
+        ([], False),
+    ],
+)
 def test_aprobacion_de_riesgo_alto(revisiones, esperado):
     assert aprobacion.aprobada("ana", "c1", revisiones) is esperado
 
 
 def test_agente_detecta_puerto_abierto():
-    hallazgos = revisar.reglas([("fw.tf", '+  source_ranges = ["0.0.0.0/0"]\n+  ports = ["22"]')])
+    hallazgos = revisar.reglas(
+        [("fw.tf", '+  source_ranges = ["0.0.0.0/0"]\n+  ports = ["22"]')]
+    )
     assert hallazgos == ["`fw.tf`: Origen o destino abierto a todo internet."]
 
 
@@ -66,8 +90,12 @@ def test_cada_skill_esta_en_el_catalogo():
     for carpeta in (RAIZ / "skills").iterdir():
         meta = yaml.safe_load((carpeta / "SKILL.md").read_text().split("---")[1])
         assert meta["name"] == carpeta.name and meta["description"]
-        entidad = yaml.safe_load((RAIZ / "catalog" / f"skill-{carpeta.name}.yaml").read_text())
-        assert entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]
+        entidad = yaml.safe_load(
+            (RAIZ / "catalog" / f"skill-{carpeta.name}.yaml").read_text()
+        )
+        assert (
+            entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]
+        )
 
 
 def test_dos_agentes_no_comparten_identidad():
