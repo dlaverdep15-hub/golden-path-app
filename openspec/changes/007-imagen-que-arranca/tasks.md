@@ -1,0 +1,1 @@
+- [ ] 1. Corregir permisos y probar el arranque. Verificación: `portal` en verde y portal respondiendo en el clúster.
