@@ -1,0 +1,64 @@
+app:
+  title: Golden Path de IA
+  baseUrl: http://localhost:3000
+
+organization:
+  name: Banco Andino (demo)
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_TOKEN}
+
+auth:
+  environment: development
+  providers:
+    github:
+      development:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, Group, User]
+  locations:
+    - type: file
+      target: ../../catalog-info.yaml
+
+permission:
+  enabled: true
+
+ia:
+  gatewayUrl: ${GATEWAY_URL}
+  projectId: ${PROJECT_ID}
+  githubToken: ${GITHUB_TOKEN}
+  repos:
+    - dlaverdep15-hub/golden-path-app
+    - dlaverdep15-hub/golden-path-apigee
+    - dlaverdep15-hub/golden-path-infra
+    - dlaverdep15-hub/cordillera-infra
+  identidades:
+    laboratorio:
+      clientId: ${IA_LABORATORIO_ID}
+      clientSecret: ${IA_LABORATORIO_SECRET}
+    revisor:
+      clientId: ${IA_REVISOR_ID}
+      clientSecret: ${IA_REVISOR_SECRET}
+    remediador:
+      clientId: ${IA_REMEDIADOR_ID}
+      clientSecret: ${IA_REMEDIADOR_SECRET}

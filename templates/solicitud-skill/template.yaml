@@ -1,0 +1,67 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: solicitud-skill
+  title: Publicar una skill
+  description: Comparte instrucciones reutilizables para agentes
+spec:
+  owner: plataforma
+  type: servicio
+  parameters:
+    - title: La skill
+      required: [nombre, dueno, equipo, descripcion, instrucciones, riesgo]
+      properties:
+        nombre:
+          type: string
+          title: Nombre de la skill
+          pattern: "^[a-z][a-z0-9-]{2,39}$"
+        dueno:
+          type: string
+          title: Correo del responsable
+          format: email
+        equipo:
+          type: string
+          title: Equipo
+        descripcion:
+          type: string
+          title: Qué hace y cuándo usarla
+          maxLength: 200
+        instrucciones:
+          type: string
+          title: Instrucciones (Markdown)
+          ui:widget: textarea
+        riesgo:
+          type: string
+          title: Nivel de riesgo
+          enum: [bajo, medio, alto]
+          default: medio
+        datos_personales:
+          type: boolean
+          title: Usa datos personales (obliga riesgo alto)
+          default: false
+  steps:
+    - id: archivos
+      name: Generar la skill
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          nombre: ${{ parameters.nombre }}
+          dueno: ${{ parameters.dueno }}
+          equipo: ${{ parameters.equipo }}
+          descripcion: ${{ parameters.descripcion }}
+          instrucciones: ${{ parameters.instrucciones }}
+          riesgo: ${{ parameters.riesgo }}
+          datos_personales: ${{ parameters.datos_personales }}
+    - id: pr
+      name: Abrir pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=dlaverdep15-hub&repo=golden-path-app
+        branchName: solicitud/${{ parameters.nombre }}
+        title: "Skill nueva: ${{ parameters.nombre }}"
+        description: "Dueño ${{ parameters.dueno }}, riesgo ${{ parameters.riesgo }}."
+  output:
+    links:
+      - title: Ver el pull request
+        url: ${{ steps.pr.output.remoteUrl }}

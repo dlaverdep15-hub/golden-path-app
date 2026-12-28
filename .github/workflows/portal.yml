@@ -1,0 +1,44 @@
+name: portal
+on:
+  pull_request:
+    paths: [packages/**, plugins/**, package.json, yarn.lock, app-config*.yaml, .github/workflows/portal.yml]
+  push:
+    branches: [main]
+    paths: [packages/**, plugins/**, package.json, yarn.lock, app-config*.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  imagen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node .yarn/releases/yarn-4.13.0.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.13.0.cjs tsc
+      - run: node .yarn/releases/yarn-4.13.0.cjs build:backend
+      - run: docker build -f packages/backend/Dockerfile -t backstage:ci .
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - name: Publicar e informar el digest
+        if: github.ref == 'refs/heads/main'
+        env:
+          SA: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+        run: |
+          project="${SA#*@}"
+          repo="us-central1-docker.pkg.dev/${project%%.*}/gp-backstage/backstage"
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag backstage:ci "$repo:$GITHUB_SHA"
+          docker push "$repo:$GITHUB_SHA"
+          echo "Imagen: \`$(docker inspect --format='{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")\`" >> "$GITHUB_STEP_SUMMARY"

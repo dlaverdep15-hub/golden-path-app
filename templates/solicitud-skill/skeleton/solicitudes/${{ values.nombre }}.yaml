@@ -1,0 +1,7 @@
+tipo: skill
+nombre: ${{ values.nombre }}
+dueno: ${{ values.dueno | dump }}
+equipo: ${{ values.equipo | dump }}
+descripcion: ${{ values.descripcion | dump }}
+riesgo: ${{ values.riesgo }}
+datos_personales: ${{ values.datos_personales }}

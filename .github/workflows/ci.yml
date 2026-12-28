@@ -1,0 +1,40 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    uses: ./.github/workflows/_security.yml
+
+  pruebas:
+    runs-on: ubuntu-24.04
+    env:
+      CONFTEST_VERSION: 0.71.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest==9.2.0
+      - name: Lint y formato
+        run: |
+          pip install ruff==0.15.0
+          ruff check agents scripts tests
+          ruff format --check agents scripts tests
+      - run: python -m pytest -q
+      - name: Políticas de las solicitudes
+        run: |
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"
+          file="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" conftest
+          "$RUNNER_TEMP/conftest" verify --policy policy/
+          shopt -s nullglob
+          files=(solicitudes/*.yaml)
+          if (( ${#files[@]} )); then "$RUNNER_TEMP/conftest" test --policy policy/ "${files[@]}"; fi
