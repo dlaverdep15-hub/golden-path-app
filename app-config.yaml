@@ -49,6 +49,7 @@ ia:
   githubToken: ${GITHUB_TOKEN}
   repos:
     - dlaverdep15-hub/golden-path-app
+    - dlaverdep15-hub/golden-path-apigee
     - dlaverdep15-hub/golden-path-infra
     - dlaverdep15-hub/cordillera-infra
   identidades:

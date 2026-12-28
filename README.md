@@ -6,7 +6,7 @@ Autoservicio de modelos, MCP y agentes en Backstage. Especificación en `openspe
 |---|---|
 | `packages/` | Portal Backstage |
 | `templates/` | Solicitudes: modelo, MCP de GitHub y agente revisor |
-| `solicitudes/`, `catalog/` | Lo aprobado e inventario |
+| `solicitudes/`, `catalog/` | Skills aprobadas e inventario. Modelos, MCP y agentes se piden contra `golden-path-apigee` |
 | `policy/` | Reglas Conftest y sus pruebas |
 | `scripts/` | Alta en Apigee, aprobación por riesgo, métricas |
 | `agents/revisor_iac/` | Agente que comenta PR de Terraform |

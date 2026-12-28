@@ -22,3 +22,5 @@ catalog:
   locations:
     - type: url
       target: https://github.com/dlaverdep15-hub/golden-path-app/blob/main/catalog-info.yaml
+    - type: url
+      target: https://github.com/dlaverdep15-hub/golden-path-apigee/blob/main/catalog/*.yaml

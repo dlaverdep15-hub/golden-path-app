@@ -8,7 +8,6 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(RAIZ / "scripts"), str(RAIZ / "agents" / "revisor_iac")]
 
 import aprobacion  # noqa: E402
-import aprovisionar  # noqa: E402
 import metricas  # noqa: E402
 import revisar  # noqa: E402
 
@@ -32,27 +31,6 @@ def rev(login, estado="APPROVED", commit="c1", tipo="User"):
         "state": estado,
         "commit_id": commit,
     }
-
-
-def test_producto_lleva_cuota():
-    cfg = aprovisionar.producto(S)["llmOperationGroup"]["operationConfigs"][0]
-    assert cfg["llmTokenQuota"] == {
-        "limit": "5000",
-        "interval": "60",
-        "timeUnit": "minute",
-    }
-
-
-def test_mcp_no_da_acceso_al_modelo():
-    body = aprovisionar.producto({**S, "tipo": "mcp"})
-    assert "llmOperationGroup" not in body and "operationGroup" in body
-
-
-def test_un_client_id_no_cambia_de_dueno():
-    with pytest.raises(ValueError):
-        aprovisionar.por_consumidor(
-            [S, {**S, "nombre": "otro", "dueno": "b@ejemplo.test"}]
-        )
 
 
 @pytest.mark.parametrize(
@@ -96,9 +74,3 @@ def test_cada_skill_esta_en_el_catalogo():
         assert (
             entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]
         )
-
-
-def test_dos_agentes_no_comparten_identidad():
-    agente = {**S, "tipo": "agente"}
-    with pytest.raises(ValueError):
-        aprovisionar.por_consumidor([agente, {**agente, "nombre": "otro"}])
