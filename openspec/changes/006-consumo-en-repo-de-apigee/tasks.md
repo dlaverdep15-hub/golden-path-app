@@ -1,0 +1,3 @@
+- [ ] 1. Retargetar plantillas y catálogo. Verificación: YAML válido.
+- [ ] 2. Retirar el aprovisionamiento de este repositorio. Verificación: CI en verde.
+- [ ] 3. Enviar una solicitud desde el portal. Verificación: el PR aparece en golden-path-apigee.
