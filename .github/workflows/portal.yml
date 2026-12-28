@@ -4,7 +4,7 @@ on:
     paths: [packages/**, plugins/**, package.json, yarn.lock, app-config*.yaml, .github/workflows/portal.yml]
   push:
     branches: [main]
-    paths: [packages/**, plugins/**, package.json, yarn.lock, app-config*.yaml]
+    paths: [packages/**, plugins/**, package.json, yarn.lock, app-config*.yaml, .github/workflows/portal.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,24 @@ jobs:
       - run: node .yarn/releases/yarn-4.13.0.cjs tsc
       - run: node .yarn/releases/yarn-4.13.0.cjs build:backend
       - run: docker build -f packages/backend/Dockerfile -t backstage:ci .
+      - name: Arranca como en el clúster
+        run: |
+          env_file="$(mktemp)"
+          printf '%s=x\n' AUTH_GITHUB_CLIENT_ID AUTH_GITHUB_CLIENT_SECRET GITHUB_TOKEN PROJECT_ID \
+            IA_LABORATORIO_ID IA_LABORATORIO_SECRET IA_REVISOR_ID IA_REVISOR_SECRET \
+            IA_REMEDIADOR_ID IA_REMEDIADOR_SECRET >"$env_file"
+          printf '%s\n' PORTAL_URL=http://localhost:7007 GATEWAY_URL=https://example.invalid >>"$env_file"
+          docker run -d --name portal --user 10001 --read-only --tmpfs /tmp:mode=1777 \
+            --env-file "$env_file" -p 7007:7007 backstage:ci
+          for _ in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:7007/.backstage/health/v1/readiness; then
+              echo "Portal listo."; exit 0
+            fi
+            [[ "$(docker inspect -f '{{.State.Running}}' portal)" == true ]] || break
+            sleep 5
+          done
+          docker logs portal | tail -60
+          exit 1
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: github.ref == 'refs/heads/main'
         with:
