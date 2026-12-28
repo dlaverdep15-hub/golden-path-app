@@ -43,7 +43,7 @@ export default createBackendPlugin({
         const lab = crearLaboratorio(ajustes);
 
         const router = express.Router();
-        router.use(express.json({ limit: '16kb' }));
+        router.use(express.json({ limit: '64kb' }));
         const ruta =
           (hacer: (req: Request, usuario: string) => Promise<unknown>) =>
           async (req: Request, res: Response) => {
@@ -56,9 +56,7 @@ export default createBackendPlugin({
                   'La pasarela no está configurada en este ambiente.',
                   503,
                 );
-              res.json(
-                await hacer(req, credenciales.principal.userEntityRef),
-              );
+              res.json(await hacer(req, credenciales.principal.userEntityRef));
             } catch (e: any) {
               const status = e instanceof ErrorIA ? e.status : 500;
               if (status === 500) logger.error(`Laboratorio: ${e.message}`);
@@ -80,8 +78,22 @@ export default createBackendPlugin({
         );
         router.post(
           '/chat',
+          ruta(async ({ body }) => lab.chat(s(body.modelo), s(body.mensaje))),
+        );
+        router.post(
+          '/asistente',
+          ruta(async ({ body }, usuario) =>
+            lab.conversar(usuario, s(body.modelo), body.mensajes),
+          ),
+        );
+        router.get(
+          '/skills',
+          ruta(async () => ({ skills: await lab.listarSkills() })),
+        );
+        router.post(
+          '/skills/ejecutar',
           ruta(async ({ body }) =>
-            lab.chat(s(body.modelo), s(body.mensaje)),
+            lab.ejecutarSkill(s(body.skill), s(body.repo), s(body.modelo)),
           ),
         );
         router.post(

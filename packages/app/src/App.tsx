@@ -22,6 +22,7 @@ import { ReportIssue } from '@backstage/plugin-techdocs-module-addons-contrib';
 import { UserSettingsPage } from '@backstage/plugin-user-settings';
 import { apis } from './apis';
 import { LaboratorioPage } from './components/laboratorio/LaboratorioPage';
+import { SkillsPage } from './components/laboratorio/SkillsPage';
 import { entityPage } from './components/catalog/EntityPage';
 import { searchPage } from './components/search/SearchPage';
 import { Root } from './components/Root';
@@ -79,6 +80,7 @@ const routes = (
   <FlatRoutes>
     <Route path="/" element={<Navigate to="laboratorio" />} />
     <Route path="/laboratorio" element={<LaboratorioPage />} />
+    <Route path="/skills" element={<SkillsPage />} />
     <Route path="/catalog" element={<CatalogIndexPage />} />
     <Route
       path="/catalog/:namespace/:kind/:name"
