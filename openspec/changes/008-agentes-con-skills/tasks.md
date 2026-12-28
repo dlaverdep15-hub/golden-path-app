@@ -1,0 +1,2 @@
+- [ ] 1. Asistente con herramientas y propuesta con confirmación. Verificación: pruebas y una pregunta real en el portal.
+- [ ] 2. Skills ejecutables y página de Skills. Verificación: pruebas y una ejecución real en el portal.

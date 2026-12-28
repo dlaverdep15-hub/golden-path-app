@@ -7,11 +7,6 @@ import {
   Progress,
 } from '@backstage/core-components';
 import {
-  discoveryApiRef,
-  fetchApiRef,
-  useApi,
-} from '@backstage/core-plugin-api';
-import {
   Box,
   Button,
   Grid,
@@ -25,6 +20,9 @@ import {
   Typography,
 } from '@material-ui/core';
 import Alert from '@material-ui/lab/Alert';
+import { Asistente } from './Asistente';
+import { Diferencia } from './Diferencia';
+import { useIA } from './useIA';
 
 const EJEMPLO = 'ejemplos/bucket-inseguro.tf.ejemplo';
 
@@ -34,28 +32,6 @@ type Resultado = {
   hallazgos: string[];
   analisis?: string;
   diferencia?: string;
-};
-
-function useIA() {
-  const discovery = useApi(discoveryApiRef);
-  const { fetch } = useApi(fetchApiRef);
-  return async (ruta: string, body?: unknown) => {
-    const base = await discovery.getBaseUrl('ia');
-    const r = await fetch(`${base}${ruta}`, {
-      method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const datos = await r.json();
-    if (!r.ok) throw new Error(datos.error ?? 'No se pudo completar.');
-    return datos;
-  };
-}
-
-const color = (l: string) => {
-  if (l.startsWith('+')) return 'rgba(46,160,67,.25)';
-  if (l.startsWith('-')) return 'rgba(248,81,73,.25)';
-  return 'transparent';
 };
 
 export const LaboratorioPage = () => {
@@ -68,9 +44,6 @@ export const LaboratorioPage = () => {
   const [ruta, setRuta] = useState(EJEMPLO);
   const [mensaje, setMensaje] = useState('');
   const [chat, setChat] = useState<{ respuesta: string; tokens: number }>();
-  const [tools, setTools] = useState<
-    { nombre: string; descripcion: string }[]
-  >([]);
   const [resultado, setResultado] = useState<Resultado>();
   const [pr, setPr] = useState('');
   const [error, setError] = useState('');
@@ -140,19 +113,21 @@ export const LaboratorioPage = () => {
           onChange={(_, v) => {
             setTab(v);
             setError('');
-            if (v === 2 && !tools.length)
-              hacer(async () => setTools((await ia('/mcp')).herramientas));
           }}
           aria-label="Secciones del laboratorio"
         >
+          <Tab label="Asistente de GitHub" />
           <Tab label="Modelos" />
-          <Tab label="Agentes" />
-          <Tab label="MCP de GitHub" />
+          <Tab label="Remediador de Terraform" />
         </Tabs>
         <Box mt={2}>
           {error && <Alert severity="error">{error}</Alert>}
           {ocupado && <Progress />}
-          {tab === 0 && (
+          {/* Se mantiene montado para no perder la conversación. */}
+          <Box display={tab === 0 ? 'block' : 'none'}>
+            <Asistente modelo={modelo} />
+          </Box>
+          {tab === 1 && (
             <InfoCard title="Conversar con un modelo">
               {elegir('Modelo Gemini', modelo, setModelo, modelos)}
               <TextField
@@ -190,7 +165,7 @@ export const LaboratorioPage = () => {
               )}
             </InfoCard>
           )}
-          {tab === 1 && (
+          {tab === 2 && (
             <Grid container spacing={3}>
               <Grid item xs={12} md={5}>
                 <InfoCard title="Sobre qué archivo trabaja">
@@ -254,16 +229,7 @@ export const LaboratorioPage = () => {
                         </Typography>
                       )}
                       {resultado.diferencia && (
-                        <Box
-                          component="pre"
-                          style={{ overflow: 'auto', fontSize: 13 }}
-                        >
-                          {resultado.diferencia.split('\n').map((l, i) => (
-                            <div key={i} style={{ background: color(l) }}>
-                              {l}
-                            </div>
-                          ))}
-                        </Box>
+                        <Diferencia texto={resultado.diferencia} />
                       )}
                       {resultado.id && !pr && (
                         <Button
@@ -298,20 +264,6 @@ export const LaboratorioPage = () => {
                 </InfoCard>
               </Grid>
             </Grid>
-          )}
-          {tab === 2 && (
-            <InfoCard title="Herramientas disponibles, solo lectura">
-              <List dense>
-                {tools.map(t => (
-                  <ListItem key={t.nombre}>
-                    <ListItemText
-                      primary={t.nombre}
-                      secondary={t.descripcion}
-                    />
-                  </ListItem>
-                ))}
-              </List>
-            </InfoCard>
           )}
         </Box>
       </Content>

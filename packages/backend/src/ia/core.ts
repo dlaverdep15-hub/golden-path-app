@@ -1,5 +1,10 @@
 // Lógica del laboratorio: todo pasa por Apigee con la identidad de quien actúa.
-export const MODELOS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+import { crearAsistente } from './asistente';
+import { crearSkills } from './skills';
+import { diferencias, ErrorIA, MODELOS, reglas } from './comun';
+
+export { ErrorIA, MODELOS };
+export { diferencias, reglas } from './comun';
 
 export type Identidad = { clientId: string; clientSecret: string };
 export type Config = {
@@ -12,65 +17,14 @@ export type Config = {
 };
 export type Paso = { titulo: string; detalle: string };
 
-export class ErrorIA extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
-
-const REGLAS: [RegExp, string][] = [
-  [/0\.0\.0\.0\/0|::\/0/, 'Abierto a todo internet'],
-  [/\ballUsers\b|\ballAuthenticatedUsers\b/, 'Acceso público en IAM'],
-  [/roles\/(owner|editor)\b/, 'Rol primitivo demasiado amplio'],
-  [/force_destroy\s*=\s*true/, 'Permite borrar datos al destruir'],
-  [/deletion_protection\s*=\s*false/, 'Sin protección de borrado'],
-  [/google_service_account_key/, 'Llave de larga duración'],
-];
-
-export function reglas(texto: string): string[] {
-  const lineas = texto.split('\n').filter(l => !l.trim().startsWith('#'));
-  return REGLAS.flatMap(([patron, nombre]) =>
-    lineas.some(l => patron.test(l)) ? [nombre] : [],
-  );
-}
-
-export function diferencias(antes: string, despues: string): string {
-  const a = antes.split('\n');
-  const b = despues.split('\n');
-  const t = Array.from({ length: a.length + 1 }, () =>
-    new Array<number>(b.length + 1).fill(0),
-  );
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--)
-      t[i][j] =
-        a[i] === b[j]
-          ? t[i + 1][j + 1] + 1
-          : Math.max(t[i + 1][j], t[i][j + 1]);
-  const out: string[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      out.push(`  ${a[i]}`);
-      i++;
-      j++;
-    } else if (j >= b.length || (i < a.length && t[i + 1][j] >= t[i][j + 1])) {
-      out.push(`- ${a[i++]}`);
-    } else out.push(`+ ${b[j++]}`);
-  }
-  return out.join('\n');
-}
-
 type Http = typeof fetch;
 type Propuesta = {
   usuario: string;
   repo: string;
   ruta: string;
-  antes: string;
+  antes: string | null;
   despues: string;
+  titulo?: string;
   hallazgos: string[];
   vence: number;
 };
@@ -86,7 +40,9 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
     const r = await http(`${config.gatewayUrl}/oauth/token`, {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+        Authorization: `Basic ${Buffer.from(
+          `${clientId}:${clientSecret}`,
+        ).toString('base64')}`,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
@@ -121,11 +77,10 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
     return new ErrorIA(`La pasarela respondió ${status}.`, 502);
   }
 
-  async function generar(
+  async function llamar(
     quien: keyof Config['identidades'],
     modelo: string,
-    texto: string,
-    instruccion?: string,
+    cuerpo: unknown,
   ) {
     if (!MODELOS.includes(modelo)) throw new ErrorIA('Modelo no aprobado.');
     const r = await http(
@@ -136,21 +91,41 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
           Authorization: `Bearer ${await token(quien)}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...(instruccion && {
-            systemInstruction: { parts: [{ text: instruccion }] },
-          }),
-          contents: [{ role: 'user', parts: [{ text: texto }] }],
-        }),
+        body: JSON.stringify(cuerpo),
       },
     );
-    if (!r.ok) throw explicar(r.status);
+    if (!r.ok) {
+      const detalle = await r.text();
+      if (r.status === 400 && /sanitiz|model ?armor|template/i.test(detalle))
+        throw new ErrorIA(
+          'Model Armor bloqueó el contenido. El modelo no lo recibió.',
+          400,
+        );
+      throw explicar(r.status);
+    }
     const datos = (await r.json()) as any;
     return {
-      respuesta: (datos.candidates?.[0]?.content?.parts ?? [])
-        .map((p: any) => p.text ?? '')
-        .join('') as string,
+      contenido: datos.candidates?.[0]?.content,
+      partes: (datos.candidates?.[0]?.content?.parts ?? []) as any[],
       tokens: Number(datos.usageMetadata?.totalTokenCount ?? 0),
+    };
+  }
+
+  async function generar(
+    quien: keyof Config['identidades'],
+    modelo: string,
+    texto: string,
+    instruccion?: string,
+  ) {
+    const r = await llamar(quien, modelo, {
+      ...(instruccion && {
+        systemInstruction: { parts: [{ text: instruccion }] },
+      }),
+      contents: [{ role: 'user', parts: [{ text: texto }] }],
+    });
+    return {
+      respuesta: r.partes.map(p => p.text ?? '').join('') as string,
+      tokens: r.tokens,
     };
   }
 
@@ -198,7 +173,10 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
   function validar(repo: string, ruta: string) {
     if (!config.repos.includes(repo))
       throw new ErrorIA('Ese repositorio no está autorizado para los agentes.');
-    if (!/^[\w./-]+\.(tf|tfvars|tf\.ejemplo)$/.test(ruta) || ruta.includes('..'))
+    if (
+      !/^[\w./-]+\.(tf|tfvars|tf\.ejemplo)$/.test(ruta) ||
+      ruta.includes('..')
+    )
       throw new ErrorIA('Los agentes solo trabajan con archivos de Terraform.');
   }
 
@@ -263,7 +241,9 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
       'remediador',
       modelo,
       envolver(antes),
-      `Corriges riesgos de seguridad en Terraform. ${DATOS} Devuelve solo el archivo completo corregido, sin explicaciones ni bloques de código. Cambia lo mínimo. Riesgos detectados: ${hallazgos.join('; ') || 'revísalo'}.`,
+      `Corriges riesgos de seguridad en Terraform. ${DATOS} Devuelve solo el archivo completo corregido, sin explicaciones ni bloques de código. Cambia lo mínimo. Riesgos detectados: ${
+        hallazgos.join('; ') || 'revísalo'
+      }.`,
     );
     const despues = `${r.respuesta
       .replace(/^```[a-z]*\n/, '')
@@ -313,7 +293,11 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
     };
   }
 
-  async function github(ruta: string, init: RequestInit = {}) {
+  async function github(
+    ruta: string,
+    init: RequestInit = {},
+    opcional = false,
+  ) {
     if (!config.githubToken)
       throw new ErrorIA('El portal no tiene token para abrir PR.', 503);
     const r = await http(`${config.githubApi}${ruta}`, {
@@ -324,6 +308,7 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
         'Content-Type': 'application/json',
       },
     });
+    if (opcional && r.status === 404) return null;
     if (!r.ok) throw new ErrorIA(`GitHub respondió ${r.status}.`, 502);
     return (await r.json()) as any;
   }
@@ -338,14 +323,21 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
     propuestas.delete(id);
     const base = `/repos/${p.repo}`;
     const { default_branch: main } = await github(base);
-    const actual = await github(`${base}/contents/${p.ruta}?ref=${main}`);
-    if (Buffer.from(actual.content, 'base64').toString('utf8') !== p.antes)
+    const actual = await github(
+      `${base}/contents/${p.ruta}?ref=${main}`,
+      {},
+      true,
+    );
+    const vigente = actual
+      ? Buffer.from(actual.content, 'base64').toString('utf8')
+      : null;
+    if (vigente !== p.antes)
       throw new ErrorIA(
         'El archivo cambió desde que se leyó. Genera otra propuesta.',
         409,
       );
     const { object } = await github(`${base}/git/ref/heads/${main}`);
-    const rama = `ia/remediacion-${id.slice(0, 8)}`;
+    const rama = `ia/propuesta-${id.slice(0, 8)}`;
     await github(`${base}/git/refs`, {
       method: 'POST',
       body: JSON.stringify({ ref: `refs/heads/${rama}`, sha: object.sha }),
@@ -353,25 +345,37 @@ export function crearLaboratorio(config: Config, http: Http = fetch) {
     await github(`${base}/contents/${p.ruta}`, {
       method: 'PUT',
       body: JSON.stringify({
-        message: `fix: corrección propuesta por el agente remediador en ${p.ruta}`,
+        message: p.titulo ?? `fix: corrección propuesta en ${p.ruta}`,
         content: Buffer.from(p.despues).toString('base64'),
-        sha: actual.sha,
+        sha: actual?.sha,
         branch: rama,
       }),
     });
     const pr = await github(`${base}/pulls`, {
       method: 'POST',
       body: JSON.stringify({
-        title: `Remediación propuesta: ${p.ruta}`,
+        title: p.titulo ?? `Remediación propuesta: ${p.ruta}`,
         head: rama,
         base: main,
-        body: `Propuesto por el agente remediador y confirmado por ${usuario}.\n\nRiesgos detectados: ${p.hallazgos.join('; ') || 'ninguno por reglas fijas'}.\n\nLo revisa y fusiona una persona.`,
+        body: `Propuesto por un agente del portal y confirmado por ${usuario}.\n\nRiesgos detectados: ${
+          p.hallazgos.join('; ') || 'ninguno por reglas fijas'
+        }.\n\nLo revisa y fusiona una persona.`,
       }),
     });
     return { url: pr.html_url as string };
   }
 
+  function guardarPropuesta(p: Omit<Propuesta, 'vence' | 'hallazgos'>) {
+    const id = globalThis.crypto.randomUUID();
+    propuestas.set(id, { ...p, hallazgos: [], vence: Date.now() + 900000 });
+    return id;
+  }
+
+  const contexto = { config, mcp, llamar, generar, guardarPropuesta };
+
   return {
+    ...crearAsistente(contexto),
+    ...crearSkills(contexto),
     repos: config.repos,
     chat: (modelo: string, mensaje: string) => {
       if (!mensaje.trim() || mensaje.length > 4000)

@@ -1,6 +1,8 @@
 ---
 name: proponer-cambio-openspec
 description: Redacta un cambio OpenSpec antes de escribir código. Úsala al iniciar cualquier funcionalidad.
+titulo: Redactor de cambios OpenSpec
+validaciones: sdd
 ---
 
 # Proponer un cambio

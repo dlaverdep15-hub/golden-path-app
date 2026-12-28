@@ -24,6 +24,7 @@ import {
   Link,
 } from '@backstage/core-components';
 import EmojiObjectsIcon from '@material-ui/icons/EmojiObjects';
+import LayersIcon from '@material-ui/icons/Layers';
 import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
 import { MyGroupsSidebarItem } from '@backstage/plugin-org';
@@ -73,6 +74,7 @@ export const Root = ({ children }: PropsWithChildren<{}>) => (
           to="laboratorio"
           text="Laboratorio IA"
         />
+        <SidebarItem icon={LayersIcon} to="skills" text="Skills" />
         <SidebarItem icon={HomeIcon} to="catalog" text="Catálogo" />
         <MyGroupsSidebarItem
           singularTitle="My Group"
