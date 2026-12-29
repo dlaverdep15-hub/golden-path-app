@@ -74,3 +74,14 @@ def test_cada_skill_esta_en_el_catalogo():
         assert (
             entidad["spec"]["owner"] and entidad["metadata"]["annotations"]["gp/riesgo"]
         )
+
+
+def test_la_plantilla_publica_skills_ejecutables():
+    base = RAIZ / "templates" / "solicitud-skill"
+    plantilla = yaml.safe_load((base / "template.yaml").read_text())
+    campos = plantilla["spec"]["parameters"][0]["properties"]
+    codigo = (RAIZ / "packages/backend/src/ia/skills.ts").read_text()
+    for clave in campos["validaciones"]["enum"]:
+        assert f"async {clave}(rpc, repo)" in codigo
+    skill = next((base / "skeleton" / "skills").rglob("SKILL.md")).read_text()
+    assert "titulo:" in skill and "validaciones:" in skill

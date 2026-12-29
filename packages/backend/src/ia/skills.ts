@@ -30,8 +30,12 @@ export function leerSkill(
 ): Skill & { cuerpo: string } {
   const [, cabecera = '', cuerpo = texto] =
     /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(texto) ?? [];
-  const campo = (k: string) =>
-    new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(cabecera)?.[1].trim() ?? '';
+  const campo = (k: string) => {
+    const v =
+      new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(cabecera)?.[1].trim() ?? '';
+    // La plantilla escribe la descripción entre comillas.
+    return /^".*"$/.test(v) ? v.slice(1, -1).replace(/\\(["\\])/g, '$1') : v;
+  };
   return {
     id,
     titulo: campo('titulo') || id,

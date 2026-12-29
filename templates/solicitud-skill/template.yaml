@@ -9,12 +9,17 @@ spec:
   type: servicio
   parameters:
     - title: La skill
-      required: [nombre, dueno, equipo, descripcion, instrucciones, riesgo]
+      required:
+        [nombre, titulo, dueno, equipo, descripcion, validaciones, instrucciones, riesgo]
       properties:
         nombre:
           type: string
           title: Nombre de la skill
           pattern: "^[a-z][a-z0-9-]{2,39}$"
+        titulo:
+          type: string
+          title: Título visible
+          pattern: "^[A-Za-zÁÉÍÓÚÑáéíóúñ0-9 ]{3,60}$"
         dueno:
           type: string
           title: Correo del responsable
@@ -26,6 +31,15 @@ spec:
           type: string
           title: Qué hace y cuándo usarla
           maxLength: 200
+        validaciones:
+          type: string
+          title: Qué revisa
+          enum: [terraform, secretos, sdd, gobierno]
+          enumNames:
+            - Riesgos en Terraform
+            - Secretos expuestos
+            - Especificaciones OpenSpec
+            - Gobierno del repositorio
         instrucciones:
           type: string
           title: Instrucciones (Markdown)
@@ -47,6 +61,8 @@ spec:
         url: ./skeleton
         values:
           nombre: ${{ parameters.nombre }}
+          titulo: ${{ parameters.titulo }}
+          validaciones: ${{ parameters.validaciones }}
           dueno: ${{ parameters.dueno }}
           equipo: ${{ parameters.equipo }}
           descripcion: ${{ parameters.descripcion }}
