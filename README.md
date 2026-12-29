@@ -19,6 +19,6 @@ pip install -r requirements.txt pytest && python -m pytest -q
 
 ## Límites conocidos
 
-- Sin probar contra GCP, Apigee ni Auth0.
+- El portal se desplegó y probó contra Google Cloud y Apigee el 28 de diciembre de 2026. Auth0 no se integró: Apigee emite los permisos.
 - Los PR del portal salen a nombre del dueño del token: para riesgo alto debe aprobar otra persona.
 - Declaración de IA: código generado con Claude; el autor debe revisarlo.
